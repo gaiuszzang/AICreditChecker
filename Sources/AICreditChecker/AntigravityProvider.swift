@@ -37,11 +37,20 @@ enum AntigravityProvider {
             if s.status == 401 || q.status == 401 {
                 return .expired("토큰 만료 · agy 를 한 번 실행하면 갱신돼요")
             }
-            guard s.json != nil || q.json != nil else {
+            var meters = parse(summary: s.json, quota: q.json)
+            // 구독 전용 한도 API를 사용할 수 없는 계정은 모델별 잔여량을 조회한다.
+            if meters.isEmpty && (s.status == 403 || q.status == 403) {
+                let available = await probe("fetchAvailableModels", token: token)
+                if available.network { return .error("네트워크 오류") }
+                if available.status == 401 { return .expired("토큰 만료 · agy 를 한 번 실행하면 갱신돼요") }
+                meters = modelMeters(available.json)
+                if meters.isEmpty { return .error("이 계정에서 확인 가능한 모델 한도가 없습니다") }
+            }
+            guard !meters.isEmpty || s.json != nil || q.json != nil else {
                 if s.network && q.network { return .error("네트워크 오류") }
                 return .error("조회 실패 (HTTP \(s.status ?? q.status ?? 0))")
             }
-            return .ok(ProviderUsage(plan: plan(a.json), meters: parse(summary: s.json, quota: q.json)))
+            return .ok(ProviderUsage(plan: plan(a.json), meters: meters))
         }
     }
 
@@ -81,10 +90,24 @@ enum AntigravityProvider {
         return meters
     }
 
+    private static func modelMeters(_ json: [String: Any]?) -> [UsageMeter] {
+        let models = json?["models"] as? [String: [String: Any]] ?? [:]
+        return models.values.compactMap { model -> UsageMeter? in
+            guard let name = model["displayName"] as? String, !name.isEmpty,
+                  let quota = model["quotaInfo"] as? [String: Any],
+                  let remaining = num(quota["remainingFraction"]), (0...1).contains(remaining)
+            else { return nil }
+            return UsageMeter(title: name, kind: .percentOnly, percent: (1 - remaining) * 100,
+                              resetAt: isoDate(quota["resetTime"]))
+        }.sorted { $0.title > $1.title }
+    }
+
     private static func loadToken() -> LoadedToken {
-        // agy는 go-keyring으로 저장하며 security CLI가 ACL에 포함돼 있어 권한 팝업이 뜨지 않음
-        guard var raw = Env.run("/usr/bin/security", ["find-generic-password", "-s", "gemini", "-a", "antigravity", "-w"])
-        else { return .missing }
+        // 통합 로그인 항목을 우선하고 이전 agy의 저장 방식도 지원한다.
+        let accounts = ["antigravity-unified", "antigravity"]
+        guard var raw = accounts.lazy.compactMap({ account in
+            Env.run("/usr/bin/security", ["find-generic-password", "-s", "gemini", "-a", account, "-w"])
+        }).first else { return .missing }
         let prefix = "go-keyring-base64:"
         if raw.hasPrefix(prefix) {
             guard let decoded = Data(base64Encoded: String(raw.dropFirst(prefix.count))),

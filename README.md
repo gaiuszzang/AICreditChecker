@@ -46,7 +46,7 @@ open /Applications/AICreditChecker.app
 
 ## 인증 정보
 
-Codex는 `$CODEX_HOME/auth.json` (기본값: `~/.codex/auth.json`), Claude Code는 macOS 키체인 또는 `~/.claude/.credentials.json`, Grok은 `$GROK_HOME/auth.json` (기본값: `~/.grok/auth.json`), Antigravity는 macOS 키체인의 `gemini` 항목(`agy` CLI가 저장)에서 인증 정보를 읽습니다. 토큰은 해당 서비스의 사용량 조회 요청에 사용하며, 앱에서 갱신하거나 수정하지 않습니다. 만료되면 서비스 옆의 [갱신] 버튼을 누르거나 해당 CLI를 직접 실행해 인증을 갱신하세요.
+Codex는 `$CODEX_HOME/auth.json` (기본값: `~/.codex/auth.json`), Claude Code는 macOS 키체인 또는 `~/.claude/.credentials.json`, Grok은 `$GROK_HOME/auth.json` (기본값: `~/.grok/auth.json`), Antigravity는 macOS 키체인의 `gemini` 항목(`agy` CLI가 저장한 `antigravity-unified` 우선, 이전 버전은 `antigravity`)에서 인증 정보를 읽습니다. 토큰은 해당 서비스의 사용량 조회 요청에 사용하며, 앱에서 갱신하거나 수정하지 않습니다. 만료되면 서비스 옆의 [갱신] 버튼을 누르거나 해당 CLI를 직접 실행해 인증을 갱신하세요.
 
 [갱신] 버튼은 앱이 토큰을 직접 쓰지 않고 공식 CLI를 비대화형으로 실행해 CLI가 스스로 갱신하게 합니다. 사용량을 쓰지 않는 명령부터 시도하고, 그래도 만료 상태면 다음 명령을 실행합니다. 명령마다 최대 90초를 기다립니다.
 
@@ -61,7 +61,7 @@ Codex는 `$CODEX_HOME/auth.json` (기본값: `~/.codex/auth.json`), Claude Code�
 
 Grok은 구독 세션의 주간 사용률을 보여 줍니다. 월간 포함 한도나 추가 사용량 한도가 있는 계정은 그 금액도 함께 표시합니다. xAI Console의 API 선불 크레딧은 별도 Management Key가 필요해 조회하지 않습니다.
 
-Antigravity는 Gemini 모델 한도와, Claude·GPT 모델(Other 모델로 표시)이 함께 쓰는 5시간·주간 한도를 사용률로 보여 줍니다. 헤더에는 Google AI 구독 플랜이 표시됩니다.
+Antigravity는 Gemini 모델 한도와, Claude·GPT 모델(Other 모델로 표시)이 함께 쓰는 5시간·주간 한도를 사용률로 보여 줍니다. 구독 전용 조회가 거부되면 모델 목록에서 제공하는 모델별 사용률을 표시합니다. 구독 플랜과 초기화 시각은 제공되는 경우에만 표시합니다.
 
 ## 구조
 
